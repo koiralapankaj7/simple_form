@@ -67,42 +67,15 @@ class _MainAppState extends State<MainApp> {
         ],
       ),
 
-      SimpleField.text(
-        jsonKey: 'textField',
-        isRequired: true,
-      ),
-      SimpleField.email(
-        jsonKey: 'emailField',
-        isRequired: true,
-      ),
-      SimpleField.number(
-        jsonKey: 'numberField',
-        isRequired: true,
-      ),
-      SimpleField.date(
-        jsonKey: 'dateField',
-        isRequired: true,
-      ),
-      SimpleField.password(
-        jsonKey: 'passwordField',
-        isRequired: true,
-      ),
-      SimpleField.pinCode(
-        jsonKey: 'pinCodeField',
-        isRequired: true,
-      ),
-      SimpleField.cardNo(
-        jsonKey: 'cardNoField',
-        isRequired: true,
-      ),
-      SimpleField.phone(
-        jsonKey: 'phoneField',
-        isRequired: true,
-      ),
-      SimpleField.address(
-        jsonKey: 'addressField',
-        isRequired: true,
-      ),
+      SimpleField.text(jsonKey: 'textField', isRequired: true),
+      SimpleField.email(jsonKey: 'emailField', isRequired: true),
+      SimpleField.number(jsonKey: 'numberField', isRequired: true),
+      SimpleField.date(jsonKey: 'dateField', isRequired: true),
+      SimpleField.password(jsonKey: 'passwordField', isRequired: true),
+      SimpleField.pinCode(jsonKey: 'pinCodeField', isRequired: true),
+      SimpleField.cardNo(jsonKey: 'cardNoField', isRequired: true),
+      SimpleField.phone(jsonKey: 'phoneField', isRequired: true),
+      SimpleField.address(jsonKey: 'addressField', isRequired: true),
       SimpleField.country(
         jsonKey: 'countryField',
         // isRequired: true,
@@ -111,9 +84,7 @@ class _MainAppState extends State<MainApp> {
       //   labelText: "Dropdown Field",
       //   items: List.generate(5, (index) => 'Item -${index + 1}'),
       // ),
-      SimpleField.boolean(
-        jsonKey: 'booleanField',
-      ),
+      SimpleField.boolean(jsonKey: 'booleanField'),
     ];
   }
 
@@ -132,9 +103,7 @@ class _MainAppState extends State<MainApp> {
             onPressed: () {
               if (SimpleForm.of(context).validate()) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Validation Success'),
-                  ),
+                  const SnackBar(content: Text('Validation Success')),
                 );
               }
             },
@@ -338,10 +307,7 @@ class DateInputFormatter extends TextInputFormatter {
   final bool autoFormatDate;
   late final String pattern;
 
-  DateInputFormatter({
-    required this.rawPattern,
-    this.autoFormatDate = false,
-  }) {
+  DateInputFormatter({required this.rawPattern, this.autoFormatDate = false}) {
     pattern = _normalizePattern(rawPattern);
   }
 
@@ -596,18 +562,17 @@ class DateInputFormatter extends TextInputFormatter {
 //   }
 // }
 
-
 // I need to create a DateInputFormatter which does following things:
 // 1. It should take a rawPattern as input, which can be any combination of 'm', 'd', 'y' characters.
 // 2. raw pattern can be garbage like 'mmmm-ddddd-yyyyyyy' which should be normalized to valid format.
 //    while formatting keep in mind that there should be max 2 'm', 2 'd' and 4 'y' characters.
 // 3. Once pattern is normalized, it should format the input text accordingly.
-// 
+//
 // 4. There will be autoFormatDate flag, which when true, will auto correct the date if it exceeds the limit.
 // 5. For example, if user type number > 1 in the month field whatever the user type next, month will never be a valid.
 //   as next number will cause month value greater than 12. In that case month should be corrected by prefixing 0 to its first digit and autoformat without waiting user next input.
-//   So, if user type 2 in month field then it will be 02 instantly. 
+//   So, if user type 2 in month field then it will be 02 instantly.
 // 6. Similarly, if user type number > 3 in the day field whatever the user type next, day will never be a valid. So similar to month, day should be corrected by prefixing 0 to its first digit.
 // 7. Year will not be validated as it is not possible to validate year.
-// 
+//
 // 8. During all this process cursor position should be maintained.

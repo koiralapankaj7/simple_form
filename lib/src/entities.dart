@@ -1,4 +1,5 @@
-// ignore_for_file:  sort_constructors_first
+// Analyzer: this legacy package file keeps compatibility-oriented style
+// exceptions.
 // ignore_for_file: public_member_api_docs
 
 import 'package:flutter/material.dart';
@@ -31,7 +32,7 @@ sealed class DateType {
 ///
 class _CardExpiryDate extends DateType {
   _CardExpiryDate({super.format = 'MM/yy'})
-      : super(autofillHint: AutofillHints.creditCardExpirationDate);
+    : super(autofillHint: AutofillHints.creditCardExpirationDate);
 }
 
 ///
@@ -76,10 +77,10 @@ class SimpleDatePicker {
     this.switchToInputEntryModeIcon,
     this.switchToCalendarEntryModeIcon,
     this.dateFormat,
-  })  : firstDate = firstDate ??
-            DateTime.now().subtract(const Duration(days: 80 * 365)),
-        lastDate =
-            lastDate ?? DateTime.now().add(const Duration(days: 10 * 365));
+  }) : firstDate =
+           firstDate ?? DateTime.now().subtract(const Duration(days: 80 * 365)),
+       lastDate =
+           lastDate ?? DateTime.now().add(const Duration(days: 10 * 365));
 
   final DateTime? initialDate;
   final DateTime firstDate;

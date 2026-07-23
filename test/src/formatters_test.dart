@@ -1,3 +1,4 @@
+// Analyzer: this legacy package file keeps compatibility-oriented style exceptions.
 // ignore_for_file: lines_longer_than_80_chars
 
 import 'package:flutter/services.dart';
@@ -252,20 +253,21 @@ void main() {
     });
 
     test(
-        'Formats credit card number with custom length, chunk size, and separator',
-        () {
-      const formatter = CreditCardNumberInputFormatter(
-        length: 18,
-        chunkSize: 3,
-        separator: '-',
-      );
+      'Formats credit card number with custom length, chunk size, and separator',
+      () {
+        const formatter = CreditCardNumberInputFormatter(
+          length: 18,
+          chunkSize: 3,
+          separator: '-',
+        );
 
-      const oldValue = TextEditingValue.empty;
-      const newValue = TextEditingValue(text: '123456789012345678');
-      final result = formatter.formatEditUpdate(oldValue, newValue);
+        const oldValue = TextEditingValue.empty;
+        const newValue = TextEditingValue(text: '123456789012345678');
+        final result = formatter.formatEditUpdate(oldValue, newValue);
 
-      expect(result.text, equals('123-456-789-012-345-678'));
-    });
+        expect(result.text, equals('123-456-789-012-345-678'));
+      },
+    );
 
     test('Handles shorter length and different separator', () {
       const formatter = CreditCardNumberInputFormatter(

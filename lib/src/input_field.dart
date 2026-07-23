@@ -199,7 +199,8 @@
 //   }
 
 //   void _initNode() {
-//     _focusNode = (widget.focusNode ?? FocusNode())..addListener(_focusListener);
+//     _focusNode = (widget.focusNode ??
+// FocusNode())..addListener(_focusListener);
 //   }
 
 //   void _focusListener() {

@@ -8,7 +8,8 @@ typedef ValueRange = (num min, num max);
 abstract class SimpleInputFormatter {
   /// Length limiting input formatter which will only accept value for
   /// given [size]
-  // static TextInputFormatter length(int size) => TextInputFormatter.withFunction(
+  // static TextInputFormatter length(int size) =>
+  // TextInputFormatter.withFunction(
   //       (oldValue, newValue) =>
   //           newValue.text.length <= size ? newValue : oldValue,
   //     );
@@ -59,12 +60,11 @@ abstract class SimpleInputFormatter {
     int length = 16,
     int chunkSize = 4,
     String separator = ' ',
-  }) =>
-      CreditCardNumberInputFormatter(
-        length: length,
-        chunkSize: chunkSize,
-        separator: separator,
-      );
+  }) => CreditCardNumberInputFormatter(
+    length: length,
+    chunkSize: chunkSize,
+    separator: separator,
+  );
 }
 
 ///
@@ -120,11 +120,13 @@ class DateInputFormatter extends TextInputFormatter {
   late final Map<String, _DateValue> _map;
 
   ///
-  late final String format =
-      _map.entries.fold('', (pv, e) => '$pv${e.value.format}');
+  late final String format = _map.entries.fold(
+    '',
+    (pv, e) => '$pv${e.value.format}',
+  );
 
   ///
-  late final _strLength = _map.values.fold(0, (pv, e) => pv + e.length);
+  late final int _strLength = _map.values.fold(0, (pv, e) => pv + e.length);
 
   /// Get [DateTime] from the current state
   DateTime? get dateTime {
@@ -168,7 +170,7 @@ class DateInputFormatter extends TextInputFormatter {
       }
 
       return DateTime(year, month, day, hour, minute, second);
-    } catch (e) {
+    } on Object {
       // In case of parsing errors
       return null;
     }
@@ -183,13 +185,13 @@ class DateInputFormatter extends TextInputFormatter {
       final symbolLength = value.symbol.length;
       final dateValue = switch (key) {
         'y' || 'Y' => () {
-            final year = '${dateTime.year}';
-            final diff = year.length - symbolLength;
-            if (diff.isNegative) {
-              return year;
-            }
-            return year.substring(year.length - symbolLength);
-          }(),
+          final year = '${dateTime.year}';
+          final diff = year.length - symbolLength;
+          if (diff.isNegative) {
+            return year;
+          }
+          return year.substring(year.length - symbolLength);
+        }(),
         'M' => '${dateTime.month}',
         'd' || 'D' => '${dateTime.day}',
         'h' || 'H' => '${dateTime.hour}',
@@ -199,8 +201,9 @@ class DateInputFormatter extends TextInputFormatter {
       };
 
       if (dateValue != null) {
-        strBuffer
-            .write('${dateValue.padLeft(symbolLength, '0')}${value.delimiter}');
+        strBuffer.write(
+          '${dateValue.padLeft(symbolLength, '0')}${value.delimiter}',
+        );
       }
     }
 
@@ -344,7 +347,7 @@ class CreditCardNumberInputFormatter extends TextInputFormatter {
     );
   }
 
-//
+  //
   int _calculateOffset(
     String original,
     String formatted,
@@ -355,9 +358,9 @@ class CreditCardNumberInputFormatter extends TextInputFormatter {
       return 0;
     }
 
-    final nonDigitsBeforeCursor = RegExp(r'\D')
-        .allMatches(original.substring(0, originalCursorPos))
-        .length;
+    final nonDigitsBeforeCursor = RegExp(
+      r'\D',
+    ).allMatches(original.substring(0, originalCursorPos)).length;
     var newCursorPos = originalCursorPos - nonDigitsBeforeCursor;
 
     for (var i = 0; i < newCursorPos && i < formatted.length; i++) {
@@ -465,7 +468,8 @@ class ExpiryDateInputFormatter extends TextInputFormatter {
 //     // Calculate actual inserted/deleted digits
 //     final int digitsBefore =
 //         _countDigitsUpTo(oldText, oldValue.selection.start);
-//     final int digitsAfter = _countDigitsUpTo(newText, newValue.selection.start);
+//     final int digitsAfter = _countDigitsUpTo(newText,
+// newValue.selection.start);
 //     final int digitDifference = digitsAfter - digitsBefore;
 
 //     // Build formatted text
@@ -493,7 +497,8 @@ class ExpiryDateInputFormatter extends TextInputFormatter {
 //   //     if (start >= digits.length) break;
 
 //   //     final end = start + componentLengths[i];
-//   //     final part = digits.substring(start, end.clamp(start, digits.length));
+//   //     final part = digits.substring(start, end.clamp(start,
+// digits.length));
 //   //     buffer.write(part);
 
 //   //     if (i < separators.length && part.length == componentLengths[i]) {
@@ -694,7 +699,8 @@ extension on String {
   // /// Returns true if all characters in the string are in upper case.
   // bool get isUpper => toUpperCase() == this;
 
-  /// Converts string to lowerCase/upperCase based on the first character (base).
+  /// Converts string to lowerCase/upperCase based on the first character
+  /// (base).
   /// If the first character is not a letter, the original string is returned.
   String get casedFromBase {
     if (isEmpty) return '';

@@ -5,21 +5,21 @@ homepage: https://github.com/koiralapankaj7/simple_form.git
 publish_to: none
 
 environment:
-  sdk: ">=3.4.0 <4.0.0"
+  sdk: ^3.12.1
 
 dependencies:
-  collection: ^1.19.0
+  collection: ^1.19.1
   collection_view:
     path: ../collection_view
-  equatable: ^2.0.7
+  equatable: ^2.0.8
   flutter:
     sdk: flutter
-  intl: ^0.19.0
+  intl: ^0.20.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  very_good_analysis: ^5.1.0
+  very_good_analysis: ^10.3.0
 
 flutter:
   assets:

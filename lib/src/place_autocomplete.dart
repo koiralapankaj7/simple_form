@@ -10,10 +10,10 @@ import 'package:flutter/scheduler.dart';
 class PlaceAutoComplete extends StatefulWidget {
   ///
   const PlaceAutoComplete({
-    required PlacesService placesService,
+    required this._placesService,
     this.fieldViewBuilder = _defaultFieldViewBuilder,
     super.key,
-  }) : _placesService = placesService;
+  });
 
   static Widget _defaultFieldViewBuilder(
     BuildContext context,
@@ -126,6 +126,7 @@ class _AutocompleteOptions<T extends Object> extends StatelessWidget {
     final optionsAlignment = switch (openDirection) {
       OptionsViewOpenDirection.up => AlignmentDirectional.bottomStart,
       OptionsViewOpenDirection.down => AlignmentDirectional.topStart,
+      OptionsViewOpenDirection.mostSpace => AlignmentDirectional.topStart,
     };
     return Align(
       alignment: optionsAlignment,
@@ -137,20 +138,25 @@ class _AutocompleteOptions<T extends Object> extends StatelessWidget {
             padding: EdgeInsets.zero,
             shrinkWrap: true,
             itemCount: options.length,
-            itemBuilder: (BuildContext context, int index) {
+            itemBuilder: (context, index) {
               final option = options.elementAt(index);
               return InkWell(
                 onTap: () {
                   onSelected(option);
                 },
                 child: Builder(
-                  builder: (BuildContext context) {
+                  builder: (context) {
                     final highlight =
                         AutocompleteHighlightedOption.of(context) == index;
                     if (highlight) {
                       SchedulerBinding.instance.addPostFrameCallback(
-                        (Duration timeStamp) {
-                          Scrollable.ensureVisible(context, alignment: 0.5);
+                        (timeStamp) {
+                          unawaited(
+                            Scrollable.ensureVisible(
+                              context,
+                              alignment: 0.5,
+                            ),
+                          );
                         },
                         debugLabel: 'AutocompleteOptions.ensureVisible',
                       );
@@ -263,13 +269,13 @@ class PlaceDetails extends Equatable {
 
   @override
   List<Object?> get props => [
-        streetNumber,
-        street,
-        city,
-        province,
-        country,
-        postalCode,
-      ];
+    streetNumber,
+    street,
+    city,
+    province,
+    country,
+    postalCode,
+  ];
 }
 
 ///

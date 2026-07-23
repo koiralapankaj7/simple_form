@@ -30,13 +30,14 @@ class CountryLov extends StatefulWidget {
 }
 
 class _CountryLovState extends State<CountryLov> {
-  late final _repo = widget.repository ?? CountryRepository.instance;
+  late final CountryRepository _repo =
+      widget.repository ?? CountryRepository.instance;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Material(
-      color: theme.colorScheme.background,
+      color: theme.colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
       ),
@@ -111,8 +112,9 @@ class _CountryLovState extends State<CountryLov> {
                   itemBuilder: (context, index) {
                     return _CountryTile(
                       country: countries.elementAt(index),
-                      background: theme.colorScheme.surface
-                          .withAlpha(index.isOdd ? 100 : 150),
+                      background: theme.colorScheme.surface.withAlpha(
+                        index.isOdd ? 100 : 150,
+                      ),
                     );
                   },
                 );

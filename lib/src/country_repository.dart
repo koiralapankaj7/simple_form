@@ -24,27 +24,29 @@ class CountryRepository extends Controller {
   List<Country> get countries => _search.trim().isEmpty
       ? _countries
       : _countries
-          .where(
-            (e) =>
-                e.name.toLowerCase().contains(_search) ||
-                e.iso2.toLowerCase().contains(_search),
-          )
-          .toList();
+            .where(
+              (e) =>
+                  e.name.toLowerCase().contains(_search) ||
+                  e.iso2.toLowerCase().contains(_search),
+            )
+            .toList();
 
   ///
   Future<void> loadCountries() async {
     try {
-      final response = await rootBundle
-          .loadString('packages/simple_form/json/countries.json');
+      final response = await rootBundle.loadString(
+        'packages/simple_form/json/countries.json',
+      );
       final countriesJson = json.decode(response) as List;
-      _countries = countriesJson
-          .map(
-            (e) => Country.fromJson(e as Map<String, dynamic>),
-          )
-          .toList()
-        ..sort((a, b) => a.name.compareTo(b.name));
+      _countries =
+          countriesJson
+              .map(
+                (e) => Country.fromJson(e as Map<String, dynamic>),
+              )
+              .toList()
+            ..sort((a, b) => a.name.compareTo(b.name));
       notifyListeners();
-    } catch (e) {
+    } on Object catch (e) {
       log('$e');
     }
   }

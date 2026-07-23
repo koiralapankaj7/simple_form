@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,10 +15,11 @@ typedef Comparator<T> = bool Function(T? current, T item);
 typedef ValueWidgetBuilder<T> = Widget Function(T item);
 
 ///
-typedef SimpleFieldStateBuilder<T> = Widget Function(
-  BuildContext context,
-  SimpleFieldState<T> field,
-);
+typedef SimpleFieldStateBuilder<T> =
+    Widget Function(
+      BuildContext context,
+      SimpleFieldState<T> field,
+    );
 
 ///
 typedef StringConverter<T> = T? Function(String? value);
@@ -34,23 +37,21 @@ class ValueSerializer<T> {
     StringConverter<T>? stringConverter,
     ValueConverter<T>? valueConverter,
     JsonValueConverter<T>? jsonValueConverter,
-  })  : stringConverter = stringConverter ?? defaultStringConverter,
-        valueConverter = valueConverter ?? defaultValueConverter,
-        jsonValueConverter =
-            jsonValueConverter ?? valueConverter ?? defaultValueConverter;
+  }) : stringConverter = stringConverter ?? defaultStringConverter,
+       valueConverter = valueConverter ?? defaultValueConverter,
+       jsonValueConverter =
+           jsonValueConverter ?? valueConverter ?? defaultValueConverter;
 
   ///
   static T? defaultStringConverter<T>(String? source) {
     if (source == null) return null;
-    return switch (T) {
-      String => source as T?,
-      int => int.tryParse(source) as T?,
-      double => double.tryParse(source) as T?,
-      num => num.tryParse(source) as T?,
-      DateTime => DateTime.tryParse(source) as T?,
-      bool => source.toBool as T?,
-      _ => null,
-    };
+    if (T == String) return source as T?;
+    if (T == int) return int.tryParse(source) as T?;
+    if (T == double) return double.tryParse(source) as T?;
+    if (T == num) return num.tryParse(source) as T?;
+    if (T == DateTime) return DateTime.tryParse(source) as T?;
+    if (T == bool) return source.toBool as T?;
+    return null;
   }
 
   ///
@@ -162,9 +163,11 @@ class SimpleForm extends Form {
       () {
         if (formState == null) {
           throw FlutterError(
-            'FormBase.of() was called with a context that does not contain a FormBase widget.\n'
-            'No FormBase widget ancestor could be found starting from the context that '
-            'was passed to FormBase.of(). This can happen because you are using a widget '
+            'FormBase.of() was called with a context that does not contain a '
+            'FormBase widget.\n'
+            'No FormBase widget ancestor could be found starting from the '
+            'context that was passed to FormBase.of(). This can happen '
+            'because you are using a widget '
             'that looks for a FormBase ancestor, but no such ancestor exists.\n'
             'The context used was:\n'
             '  $context',
@@ -202,11 +205,11 @@ class SimpleFormState extends FormState {
 
   ///
   Map<String, dynamic> get json => {
-        for (final field in _fields)
-          if (field._asJsonValue() case final Object value
-              when field.widget.jsonKey != null)
-            field.widget.jsonKey!: value,
-      };
+    for (final field in _fields)
+      if (field._asJsonValue() case final Object value
+          when field.widget.jsonKey != null)
+        field.widget.jsonKey!: value,
+  };
 
   @override
   bool validate() {
@@ -220,7 +223,7 @@ class SimpleFormState extends FormState {
     final invalidFields = super.validateGranularly();
     if (widget.autoScroll == AutoScroll.none) return invalidFields;
     if (invalidFields.firstOrNull case final FormFieldState<dynamic> state) {
-      widget.autoScroll.ensureVisible(state);
+      unawaited(widget.autoScroll.ensureVisible(state));
     }
     return invalidFields;
   }
@@ -272,17 +275,17 @@ class SimpleField<T> extends FormField<T> {
     this.onFocusChanged,
     this.onHover,
   }) : super(
-          validator: validator ?? (isRequired ? _defaultValidator<T> : null),
-          builder: (field) {
-            return Builder(
-              builder: (context) {
-                return UnmanagedRestorationScope(
-                  child: builder(context, field as SimpleFieldState<T>),
-                );
-              },
-            );
-          },
-        );
+         validator: validator ?? (isRequired ? _defaultValidator<T> : null),
+         builder: (field) {
+           return Builder(
+             builder: (context) {
+               return UnmanagedRestorationScope(
+                 child: builder(context, field as SimpleFieldState<T>),
+               );
+             },
+           );
+         },
+       );
 
   static String? _defaultValidator<T>(T? value) {
     if (value case final String stringValue) {
@@ -353,41 +356,40 @@ class SimpleField<T> extends FormField<T> {
     TextInputAction? textInputAction,
     TapRegionCallback? onTapOutside,
     Key? key,
-  }) =>
-      SimpleField<String>(
-        jsonKey: jsonKey,
-        autovalidateMode: autovalidateMode,
-        controller: controller,
-        focusNode: focusNode,
-        enabled: enabled,
-        initialValue: initialValue,
-        isRequired: isRequired,
-        labelText: labelText,
-        hintText: hintText,
-        onChanged: onChanged,
-        onSaved: onSaved,
+  }) => SimpleField<String>(
+    jsonKey: jsonKey,
+    autovalidateMode: autovalidateMode,
+    controller: controller,
+    focusNode: focusNode,
+    enabled: enabled,
+    initialValue: initialValue,
+    isRequired: isRequired,
+    labelText: labelText,
+    hintText: hintText,
+    onChanged: onChanged,
+    onSaved: onSaved,
+    restorationId: restorationId,
+    validator: validator,
+    decoration: decoration,
+    key: key,
+    builder: (context, field) {
+      return TextField(
+        controller: field.effectiveController,
+        focusNode: field.effectiveFocusNode,
+        onChanged: field._onChangedHandler,
+        autofocus: autoFocus ?? false,
         restorationId: restorationId,
-        validator: validator,
-        decoration: decoration,
-        key: key,
-        builder: (context, field) {
-          return TextField(
-            controller: field.effectiveController,
-            focusNode: field.effectiveFocusNode,
-            onChanged: field._onChangedHandler,
-            autofocus: autoFocus ?? false,
-            restorationId: restorationId,
-            decoration: DefaultInputDecoration.of(context),
-            autofillHints: autofillHints,
-            inputFormatters: inputFormatters,
-            textInputAction: textInputAction ?? TextInputAction.next,
-            minLines: minLines,
-            maxLines: maxLines,
-            onTapOutside: onTapOutside,
-            onSubmitted: onSubmitted,
-          );
-        },
+        decoration: DefaultInputDecoration.of(context),
+        autofillHints: autofillHints,
+        inputFormatters: inputFormatters,
+        textInputAction: textInputAction ?? TextInputAction.next,
+        minLines: minLines,
+        maxLines: maxLines,
+        onTapOutside: onTapOutside,
+        onSubmitted: onSubmitted,
       );
+    },
+  );
 
   ///
   static SimpleField<String> email({
@@ -413,42 +415,41 @@ class SimpleField<T> extends FormField<T> {
     TextInputAction? textInputAction,
     TapRegionCallback? onTapOutside,
     Key? key,
-  }) =>
-      SimpleField<String>(
-        jsonKey: jsonKey,
-        autovalidateMode: autovalidateMode,
-        controller: controller,
-        focusNode: focusNode,
-        enabled: enabled,
-        initialValue: initialValue,
-        isRequired: isRequired,
-        labelText: labelText,
-        hintText: hintText,
-        onChanged: onChanged,
-        onSaved: onSaved,
+  }) => SimpleField<String>(
+    jsonKey: jsonKey,
+    autovalidateMode: autovalidateMode,
+    controller: controller,
+    focusNode: focusNode,
+    enabled: enabled,
+    initialValue: initialValue,
+    isRequired: isRequired,
+    labelText: labelText,
+    hintText: hintText,
+    onChanged: onChanged,
+    onSaved: onSaved,
+    restorationId: restorationId,
+    validator: validator,
+    decoration: decoration,
+    key: key,
+    builder: (context, field) {
+      return TextField(
+        controller: field.effectiveController,
+        focusNode: field.effectiveFocusNode,
+        onChanged: field._onChangedHandler,
+        autofocus: autoFocus ?? false,
         restorationId: restorationId,
-        validator: validator,
-        decoration: decoration,
-        key: key,
-        builder: (context, field) {
-          return TextField(
-            controller: field.effectiveController,
-            focusNode: field.effectiveFocusNode,
-            onChanged: field._onChangedHandler,
-            autofocus: autoFocus ?? false,
-            restorationId: restorationId,
-            decoration: DefaultInputDecoration.of(context),
-            autofillHints: autofillHints,
-            inputFormatters: inputFormatters,
-            textInputAction: textInputAction ?? TextInputAction.next,
-            keyboardType: TextInputType.emailAddress,
-            minLines: 1,
-            maxLines: maxLines,
-            onTapOutside: onTapOutside,
-            onSubmitted: onSubmitted,
-          );
-        },
+        decoration: DefaultInputDecoration.of(context),
+        autofillHints: autofillHints,
+        inputFormatters: inputFormatters,
+        textInputAction: textInputAction ?? TextInputAction.next,
+        keyboardType: TextInputType.emailAddress,
+        minLines: 1,
+        maxLines: maxLines,
+        onTapOutside: onTapOutside,
+        onSubmitted: onSubmitted,
       );
+    },
+  );
 
   ///
   static SimpleField<String> password({
@@ -473,73 +474,73 @@ class SimpleField<T> extends FormField<T> {
     TextInputAction? textInputAction,
     int? min,
     Key? key,
-  }) =>
-      SimpleField<String>(
-        jsonKey: jsonKey,
-        autovalidateMode: autovalidateMode,
-        controller: controller,
-        focusNode: focusNode,
-        enabled: enabled,
-        initialValue: initialValue,
-        isRequired: isRequired,
-        labelText: labelText,
-        hintText: hintText,
-        onChanged: onChanged,
-        onSaved: onSaved,
-        restorationId: restorationId,
-        validator: validator ??
-            (min == null
-                ? null
-                : (value) {
-                    if ((value?.length ?? 0) < min) return 'Password too short';
-                    return null;
-                  }),
-        key: key,
-        builder: (context, field) {
-          final decor = DefaultInputDecoration.of(context);
-          var obscure = obscureText ?? true;
-          return StatefulBuilder(
-            builder: (context, setState) {
-              return TextField(
-                controller: field.effectiveController,
-                onChanged: field.didChange,
-                focusNode: field.effectiveFocusNode,
-                restorationId: restorationId,
-                decoration: decor.copyWith(
-                  suffixIcon: FocusScope(
-                    canRequestFocus: false,
-                    child: IconButton(
-                      constraints: BoxConstraints.tight(
-                        const Size.square(24),
-                      ),
-                      splashRadius: 24,
-                      onPressed: () {
-                        obscure = !obscure;
-                        setState(() {});
-                      },
-                      icon: Icon(
-                        obscure
-                            ? Icons.remove_red_eye_outlined
-                            : Icons.remove_red_eye,
-                      ),
-                    ),
+  }) => SimpleField<String>(
+    jsonKey: jsonKey,
+    autovalidateMode: autovalidateMode,
+    controller: controller,
+    focusNode: focusNode,
+    enabled: enabled,
+    initialValue: initialValue,
+    isRequired: isRequired,
+    labelText: labelText,
+    hintText: hintText,
+    onChanged: onChanged,
+    onSaved: onSaved,
+    restorationId: restorationId,
+    validator:
+        validator ??
+        (min == null
+            ? null
+            : (value) {
+                if ((value?.length ?? 0) < min) return 'Password too short';
+                return null;
+              }),
+    key: key,
+    builder: (context, field) {
+      final decor = DefaultInputDecoration.of(context);
+      var obscure = obscureText ?? true;
+      return StatefulBuilder(
+        builder: (context, setState) {
+          return TextField(
+            controller: field.effectiveController,
+            onChanged: field.didChange,
+            focusNode: field.effectiveFocusNode,
+            restorationId: restorationId,
+            decoration: decor.copyWith(
+              suffixIcon: FocusScope(
+                canRequestFocus: false,
+                child: IconButton(
+                  constraints: BoxConstraints.tight(
+                    const Size.square(24),
+                  ),
+                  splashRadius: 24,
+                  onPressed: () {
+                    obscure = !obscure;
+                    setState(() {});
+                  },
+                  icon: Icon(
+                    obscure
+                        ? Icons.remove_red_eye_outlined
+                        : Icons.remove_red_eye,
                   ),
                 ),
-                autofillHints: [
-                  ...?autofillHints,
-                  AutofillHints.password,
-                ],
-                inputFormatters: inputFormatters,
-                keyboardType: obscure ? null : TextInputType.visiblePassword,
-                obscureText: obscure,
-                obscuringCharacter:
-                    obscuringCharacter ?? String.fromCharCode(0x2022),
-                textInputAction: textInputAction ?? TextInputAction.next,
-              );
-            },
+              ),
+            ),
+            autofillHints: [
+              ...?autofillHints,
+              AutofillHints.password,
+            ],
+            inputFormatters: inputFormatters,
+            keyboardType: obscure ? null : TextInputType.visiblePassword,
+            obscureText: obscure,
+            obscuringCharacter:
+                obscuringCharacter ?? String.fromCharCode(0x2022),
+            textInputAction: textInputAction ?? TextInputAction.next,
           );
         },
       );
+    },
+  );
 
   ///
   static SimpleField<int> pinCode({
@@ -564,68 +565,67 @@ class SimpleField<T> extends FormField<T> {
     TextInputAction? textInputAction,
     int length = 10,
     Key? key,
-  }) =>
-      SimpleField<int>(
-        jsonKey: jsonKey,
-        serializer: serializer,
-        autovalidateMode: autovalidateMode,
-        controller: controller,
-        enabled: enabled,
-        initialValue: initialValue,
-        isRequired: isRequired,
-        labelText: labelText,
-        hintText: hintText,
-        onChanged: onChanged,
-        onSaved: onSaved,
-        restorationId: restorationId,
-        validator: validator,
-        key: key,
-        builder: (context, field) {
-          final decor = DefaultInputDecoration.of(context);
-          var obscure = obscureText ?? true;
-          return StatefulBuilder(
-            builder: (context, setState) {
-              return TextField(
-                controller: field.effectiveController,
-                focusNode: field.effectiveFocusNode,
-                onChanged: field._onChangedHandler,
-                restorationId: restorationId,
-                decoration: decor.copyWith(
-                  suffixIcon: FocusScope(
-                    canRequestFocus: false,
-                    child: IconButton(
-                      constraints: BoxConstraints.tight(
-                        const Size.square(24),
-                      ),
-                      splashRadius: 24,
-                      onPressed: () {
-                        obscure = !obscure;
-                        setState(() {});
-                      },
-                      icon: Icon(
-                        obscure
-                            ? Icons.remove_red_eye_outlined
-                            : Icons.remove_red_eye,
-                      ),
-                    ),
+  }) => SimpleField<int>(
+    jsonKey: jsonKey,
+    serializer: serializer,
+    autovalidateMode: autovalidateMode,
+    controller: controller,
+    enabled: enabled,
+    initialValue: initialValue,
+    isRequired: isRequired,
+    labelText: labelText,
+    hintText: hintText,
+    onChanged: onChanged,
+    onSaved: onSaved,
+    restorationId: restorationId,
+    validator: validator,
+    key: key,
+    builder: (context, field) {
+      final decor = DefaultInputDecoration.of(context);
+      var obscure = obscureText ?? true;
+      return StatefulBuilder(
+        builder: (context, setState) {
+          return TextField(
+            controller: field.effectiveController,
+            focusNode: field.effectiveFocusNode,
+            onChanged: field._onChangedHandler,
+            restorationId: restorationId,
+            decoration: decor.copyWith(
+              suffixIcon: FocusScope(
+                canRequestFocus: false,
+                child: IconButton(
+                  constraints: BoxConstraints.tight(
+                    const Size.square(24),
+                  ),
+                  splashRadius: 24,
+                  onPressed: () {
+                    obscure = !obscure;
+                    setState(() {});
+                  },
+                  icon: Icon(
+                    obscure
+                        ? Icons.remove_red_eye_outlined
+                        : Icons.remove_red_eye,
                   ),
                 ),
-                autofillHints: [...?autofillHints],
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  SimpleInputFormatter.enforcedLength(length),
-                  ...?inputFormatters,
-                ],
-                keyboardType: TextInputType.number,
-                obscureText: obscure,
-                obscuringCharacter:
-                    obscuringCharacter ?? String.fromCharCode(0x2022),
-                textInputAction: textInputAction ?? TextInputAction.next,
-              );
-            },
+              ),
+            ),
+            autofillHints: [...?autofillHints],
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              SimpleInputFormatter.enforcedLength(length),
+              ...?inputFormatters,
+            ],
+            keyboardType: TextInputType.number,
+            obscureText: obscure,
+            obscuringCharacter:
+                obscuringCharacter ?? String.fromCharCode(0x2022),
+            textInputAction: textInputAction ?? TextInputAction.next,
           );
         },
       );
+    },
+  );
 
   ///
   static SimpleField<Country> country({
@@ -643,64 +643,63 @@ class SimpleField<T> extends FormField<T> {
     bool enabled = true,
     String? restorationId,
     Key? key,
-  }) =>
-      SimpleField<Country>(
-        jsonKey: jsonKey,
-        serializer: ValueSerializer(
-          stringConverter: CountryRepository.instance.countryFrom,
-          valueConverter: (value) => value?.name,
-        ),
-        autovalidateMode: autovalidateMode,
-        controller: controller,
-        enabled: enabled,
-        initialValue: initialValue,
-        isRequired: isRequired,
-        labelText: labelText,
-        hintText: hintText,
-        onChanged: onChanged,
-        onSaved: onSaved,
+  }) => SimpleField<Country>(
+    jsonKey: jsonKey,
+    serializer: ValueSerializer(
+      stringConverter: CountryRepository.instance.countryFrom,
+      valueConverter: (value) => value?.name,
+    ),
+    autovalidateMode: autovalidateMode,
+    controller: controller,
+    enabled: enabled,
+    initialValue: initialValue,
+    isRequired: isRequired,
+    labelText: labelText,
+    hintText: hintText,
+    onChanged: onChanged,
+    onSaved: onSaved,
+    restorationId: restorationId,
+    validator: validator,
+    key: key,
+    builder: (context, field) {
+      final repo = CountryRepository.instance;
+      return TextField(
+        controller: field.effectiveController,
+        focusNode: field.effectiveFocusNode,
+        onChanged: field._onChangedHandler,
         restorationId: restorationId,
-        validator: validator,
-        key: key,
-        builder: (context, field) {
-          final repo = CountryRepository.instance;
-          return TextField(
-            controller: field.effectiveController,
-            focusNode: field.effectiveFocusNode,
-            onChanged: field._onChangedHandler,
-            restorationId: restorationId,
-            decoration: DefaultInputDecoration.of(context).copyWith(
-              prefixIcon: field.value != null
-                  ? SizedBox.square(
-                      dimension: 32,
-                      child: Center(
-                        child: Text(
-                          field.value?.unicodeFlag ?? '',
-                          style: const TextStyle(fontSize: 20),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    )
-                  : null,
-            ),
-            autofillHints: const [
-              AutofillHints.countryName,
-              AutofillHints.countryCode,
-            ],
-            readOnly: true,
-            onTap: () async {
-              final result = await CountryLov.open(
-                context,
-                repository: repo,
-              );
-              if (result == null) return;
-              field.didChange(result);
-              if (!context.mounted) return;
-              FocusScope.of(context).nextFocus();
-            },
+        decoration: DefaultInputDecoration.of(context).copyWith(
+          prefixIcon: field.value != null
+              ? SizedBox.square(
+                  dimension: 32,
+                  child: Center(
+                    child: Text(
+                      field.value?.unicodeFlag ?? '',
+                      style: const TextStyle(fontSize: 20),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                )
+              : null,
+        ),
+        autofillHints: const [
+          AutofillHints.countryName,
+          AutofillHints.countryCode,
+        ],
+        readOnly: true,
+        onTap: () async {
+          final result = await CountryLov.open(
+            context,
+            repository: repo,
           );
+          if (result == null) return;
+          field.didChange(result);
+          if (!context.mounted) return;
+          FocusScope.of(context).nextFocus();
         },
       );
+    },
+  );
 
   ///
   static SimpleField<String> address({
@@ -719,34 +718,33 @@ class SimpleField<T> extends FormField<T> {
     String? restorationId,
     TextInputAction? textInputAction,
     Key? key,
-  }) =>
-      SimpleField<String>(
-        jsonKey: jsonKey,
-        autovalidateMode: autovalidateMode,
-        controller: controller,
-        enabled: enabled,
-        initialValue: initialValue,
-        isRequired: isRequired,
-        labelText: labelText,
-        hintText: hintText,
-        onChanged: onChanged,
-        onSaved: onSaved,
+  }) => SimpleField<String>(
+    jsonKey: jsonKey,
+    autovalidateMode: autovalidateMode,
+    controller: controller,
+    enabled: enabled,
+    initialValue: initialValue,
+    isRequired: isRequired,
+    labelText: labelText,
+    hintText: hintText,
+    onChanged: onChanged,
+    onSaved: onSaved,
+    restorationId: restorationId,
+    validator: validator,
+    key: key,
+    builder: (context, field) {
+      return TextField(
+        controller: field.effectiveController,
+        focusNode: field.effectiveFocusNode,
+        onChanged: field.didChange,
         restorationId: restorationId,
-        validator: validator,
-        key: key,
-        builder: (context, field) {
-          return TextField(
-            controller: field.effectiveController,
-            focusNode: field.effectiveFocusNode,
-            onChanged: field.didChange,
-            restorationId: restorationId,
-            decoration: DefaultInputDecoration.of(context),
-            keyboardType: TextInputType.streetAddress,
-            autofillHints: const [AutofillHints.fullStreetAddress],
-            textInputAction: textInputAction ?? TextInputAction.next,
-          );
-        },
+        decoration: DefaultInputDecoration.of(context),
+        keyboardType: TextInputType.streetAddress,
+        autofillHints: const [AutofillHints.fullStreetAddress],
+        textInputAction: textInputAction ?? TextInputAction.next,
       );
+    },
+  );
 
   ///
   static SimpleField<String> phone({
@@ -765,41 +763,40 @@ class SimpleField<T> extends FormField<T> {
     String? restorationId,
     TextInputAction? textInputAction,
     Key? key,
-  }) =>
-      SimpleField<String>(
-        jsonKey: jsonKey,
-        autovalidateMode: autovalidateMode,
-        controller: controller,
-        enabled: enabled,
-        initialValue: initialValue,
-        isRequired: isRequired,
-        labelText: labelText,
-        hintText: hintText,
-        onChanged: onChanged,
-        onSaved: onSaved,
+  }) => SimpleField<String>(
+    jsonKey: jsonKey,
+    autovalidateMode: autovalidateMode,
+    controller: controller,
+    enabled: enabled,
+    initialValue: initialValue,
+    isRequired: isRequired,
+    labelText: labelText,
+    hintText: hintText,
+    onChanged: onChanged,
+    onSaved: onSaved,
+    restorationId: restorationId,
+    validator: validator,
+    key: key,
+    builder: (context, field) {
+      return TextField(
+        controller: field.effectiveController,
+        focusNode: field.effectiveFocusNode,
+        onChanged: field.didChange,
         restorationId: restorationId,
-        validator: validator,
-        key: key,
-        builder: (context, field) {
-          return TextField(
-            controller: field.effectiveController,
-            focusNode: field.effectiveFocusNode,
-            onChanged: field.didChange,
-            restorationId: restorationId,
-            decoration: DefaultInputDecoration.of(context),
-            keyboardType: TextInputType.phone,
-            autofillHints: const [AutofillHints.telephoneNumber],
-            inputFormatters: [
-              LengthLimitingTextInputFormatter(
-                15,
-                maxLengthEnforcement:
-                    MaxLengthEnforcement.truncateAfterCompositionEnds,
-              ),
-            ],
-            textInputAction: textInputAction ?? TextInputAction.next,
-          );
-        },
+        decoration: DefaultInputDecoration.of(context),
+        keyboardType: TextInputType.phone,
+        autofillHints: const [AutofillHints.telephoneNumber],
+        inputFormatters: [
+          LengthLimitingTextInputFormatter(
+            15,
+            maxLengthEnforcement:
+                MaxLengthEnforcement.truncateAfterCompositionEnds,
+          ),
+        ],
+        textInputAction: textInputAction ?? TextInputAction.next,
       );
+    },
+  );
 
   ///
   static SimpleField<num> number({
@@ -820,46 +817,47 @@ class SimpleField<T> extends FormField<T> {
     int decimalPlace = 2,
     TextInputAction? textInputAction,
     Key? key,
-  }) =>
-      SimpleField<num>(
-        jsonKey: jsonKey,
-        autovalidateMode: autovalidateMode,
-        controller: controller,
-        decoration: decoration,
-        enabled: enabled,
-        initialValue: initialValue,
-        isRequired: isRequired,
-        labelText: labelText,
-        hintText: hintText,
-        onChanged: onChanged,
-        onSaved: onSaved,
-        restorationId: restorationId,
-        validator: validator ??
-            (value) {
-              return isRequired && (value ?? 0) <= 0 ? 'Required field' : null;
-            },
-        key: key,
-        builder: (context, field) {
-          return TextField(
-            controller: field.effectiveController,
-            focusNode: field.effectiveFocusNode,
-            onChanged: field._onChangedHandler,
-            restorationId: restorationId,
-            decoration: DefaultInputDecoration.of(context),
-            keyboardType: TextInputType.number,
-            inputFormatters: [
-              if (decimalPlace > 0)
-                SimpleInputFormatter.enforcedDecimalPlace(decimalPlace)
-              else
-                FilteringTextInputFormatter.digitsOnly,
-              if (range != null) SimpleInputFormatter.enforcedRange(range),
-            ],
-            textInputAction: textInputAction ?? TextInputAction.next,
-          );
+  }) => SimpleField<num>(
+    jsonKey: jsonKey,
+    autovalidateMode: autovalidateMode,
+    controller: controller,
+    decoration: decoration,
+    enabled: enabled,
+    initialValue: initialValue,
+    isRequired: isRequired,
+    labelText: labelText,
+    hintText: hintText,
+    onChanged: onChanged,
+    onSaved: onSaved,
+    restorationId: restorationId,
+    validator:
+        validator ??
+        (value) {
+          return isRequired && (value ?? 0) <= 0 ? 'Required field' : null;
         },
+    key: key,
+    builder: (context, field) {
+      return TextField(
+        controller: field.effectiveController,
+        focusNode: field.effectiveFocusNode,
+        onChanged: field._onChangedHandler,
+        restorationId: restorationId,
+        decoration: DefaultInputDecoration.of(context),
+        keyboardType: TextInputType.number,
+        inputFormatters: [
+          if (decimalPlace > 0)
+            SimpleInputFormatter.enforcedDecimalPlace(decimalPlace)
+          else
+            FilteringTextInputFormatter.digitsOnly,
+          if (range != null) SimpleInputFormatter.enforcedRange(range),
+        ],
+        textInputAction: textInputAction ?? TextInputAction.next,
       );
+    },
+  );
 
-  /// TODO : 1. add time support
+  /// Creates a date field.
+  // TODO(pankajkoirala): Add time support.
   static SimpleField<DateTime> date({
     String? jsonKey,
     AutovalidateMode? autovalidateMode,
@@ -882,78 +880,76 @@ class SimpleField<T> extends FormField<T> {
     // SimpleDatePicker? picker,
     TextInputAction? textInputAction,
     Key? key,
-  }) =>
-      SimpleField<DateTime>(
-        jsonKey: jsonKey,
-        autovalidateMode: autovalidateMode,
-        controller: controller,
-        decoration: decoration,
-        enabled: enabled,
-        initialValue: initialValue,
-        isRequired: isRequired,
-        labelText: labelText,
-        onChanged: onChanged,
-        onSaved: onSaved,
+  }) => SimpleField<DateTime>(
+    jsonKey: jsonKey,
+    autovalidateMode: autovalidateMode,
+    controller: controller,
+    decoration: decoration,
+    enabled: enabled,
+    initialValue: initialValue,
+    isRequired: isRequired,
+    labelText: labelText,
+    onChanged: onChanged,
+    onSaved: onSaved,
+    restorationId: restorationId,
+    validator: validator,
+    key: key,
+    serializer: ValueSerializer(
+      valueConverter: (value) {
+        if (value == null) return null;
+        return dateFormat?.format(value) ??
+            (type ?? DateType.none()).formatter.dateString(value);
+      },
+      stringConverter: (value) => (type ?? DateType.none()).formatter.dateTime,
+      jsonValueConverter: (value) => value?.toIso8601String(),
+    ),
+    builder: (context, field) {
+      final datePicker = SimpleDatePicker(dateFormat: dateFormat);
+      final dateType = type ?? DateType.none();
+
+      Future<void> onPressed() async {
+        final dateTime = await datePicker.open(context);
+        if (dateTime == null) return;
+        field.didChange(dateTime);
+        if (!context.mounted) return;
+        FocusScope.of(context).nextFocus();
+      }
+
+      return TextField(
+        controller: field.effectiveController,
+        focusNode: field.effectiveFocusNode,
+        onChanged: field._onChangedHandler,
         restorationId: restorationId,
-        validator: validator,
-        key: key,
-        serializer: ValueSerializer(
-          valueConverter: (value) {
-            if (value == null) return null;
-            return dateFormat?.format(value) ??
-                (type ?? DateType.none()).formatter.dateString(value);
-          },
-          stringConverter: (value) =>
-              (type ?? DateType.none()).formatter.dateTime,
-          jsonValueConverter: (value) => value?.toIso8601String(),
-        ),
-        builder: (context, field) {
-          final datePicker = SimpleDatePicker(dateFormat: dateFormat);
-          final dateType = type ?? DateType.none();
-
-          Future<void> onPressed() async {
-            final dateTime = await datePicker.open(context);
-            if (dateTime == null) return;
-            field.didChange(dateTime);
-            if (!context.mounted) return;
-            FocusScope.of(context).nextFocus();
-          }
-
-          return TextField(
-            controller: field.effectiveController,
-            focusNode: field.effectiveFocusNode,
-            onChanged: field._onChangedHandler,
-            restorationId: restorationId,
-            decoration: DefaultInputDecoration.of(context).copyWith(
-              hintText: hintText ?? dateType.formatter.format,
-              suffixIcon: Focus(
-                canRequestFocus: false,
-                child: InkWell(
-                  canRequestFocus: false,
-                  onTap: onPressed,
-                  child: const SizedBox.square(
-                    dimension: 32,
-                    child: Icon(Icons.calendar_month_rounded),
-                  ),
-                ),
+        decoration: DefaultInputDecoration.of(context).copyWith(
+          hintText: hintText ?? dateType.formatter.format,
+          suffixIcon: Focus(
+            canRequestFocus: false,
+            child: InkWell(
+              canRequestFocus: false,
+              onTap: onPressed,
+              child: const SizedBox.square(
+                dimension: 32,
+                child: Icon(Icons.calendar_month_rounded),
               ),
             ),
-            autofillHints: [
-              if (dateType.autofillHint != null) dateType.autofillHint!,
-              ...?autofillHints,
-            ],
-            keyboardType: TextInputType.datetime,
-            inputFormatters: [
-              FilteringTextInputFormatter.singleLineFormatter,
-              dateType.formatter,
-              ...?inputFormatters,
-            ],
-            readOnly: !editable,
-            onTap: editable ? null : onPressed,
-            textInputAction: textInputAction ?? TextInputAction.next,
-          );
-        },
+          ),
+        ),
+        autofillHints: [
+          if (dateType.autofillHint != null) dateType.autofillHint!,
+          ...?autofillHints,
+        ],
+        keyboardType: TextInputType.datetime,
+        inputFormatters: [
+          FilteringTextInputFormatter.singleLineFormatter,
+          dateType.formatter,
+          ...?inputFormatters,
+        ],
+        readOnly: !editable,
+        onTap: editable ? null : onPressed,
+        textInputAction: textInputAction ?? TextInputAction.next,
       );
+    },
+  );
 
   ///
   static SimpleField<String> cardNo({
@@ -975,42 +971,41 @@ class SimpleField<T> extends FormField<T> {
     String separator = ' ',
     TextInputAction? textInputAction,
     Key? key,
-  }) =>
-      SimpleField<String>(
-        jsonKey: jsonKey,
-        autovalidateMode: autovalidateMode,
-        controller: controller,
-        enabled: enabled,
-        initialValue: initialValue,
-        isRequired: isRequired,
-        labelText: labelText,
-        hintText: hintText,
-        onChanged: onChanged,
-        onSaved: onSaved,
+  }) => SimpleField<String>(
+    jsonKey: jsonKey,
+    autovalidateMode: autovalidateMode,
+    controller: controller,
+    enabled: enabled,
+    initialValue: initialValue,
+    isRequired: isRequired,
+    labelText: labelText,
+    hintText: hintText,
+    onChanged: onChanged,
+    onSaved: onSaved,
+    restorationId: restorationId,
+    validator: validator,
+    key: key,
+    builder: (context, field) {
+      return TextField(
+        controller: field.effectiveController,
+        focusNode: field.effectiveFocusNode,
+        onChanged: field._onChangedHandler,
         restorationId: restorationId,
-        validator: validator,
-        key: key,
-        builder: (context, field) {
-          return TextField(
-            controller: field.effectiveController,
-            focusNode: field.effectiveFocusNode,
-            onChanged: field._onChangedHandler,
-            restorationId: restorationId,
-            decoration: DefaultInputDecoration.of(context),
-            keyboardType: TextInputType.number,
-            scrollPadding: const EdgeInsets.symmetric(vertical: 100),
-            autofillHints: const [AutofillHints.creditCardNumber],
-            inputFormatters: [
-              SimpleInputFormatter.creditCard(
-                length: length,
-                chunkSize: chunkSize,
-                separator: separator,
-              ),
-            ],
-            textInputAction: textInputAction ?? TextInputAction.next,
-          );
-        },
+        decoration: DefaultInputDecoration.of(context),
+        keyboardType: TextInputType.number,
+        scrollPadding: const EdgeInsets.symmetric(vertical: 100),
+        autofillHints: const [AutofillHints.creditCardNumber],
+        inputFormatters: [
+          SimpleInputFormatter.creditCard(
+            length: length,
+            chunkSize: chunkSize,
+            separator: separator,
+          ),
+        ],
+        textInputAction: textInputAction ?? TextInputAction.next,
       );
+    },
+  );
 
   // ///
   // static SimpleField<T> dropdown<T>({
@@ -1112,22 +1107,21 @@ class SimpleField<T> extends FormField<T> {
     bool isCollapsed = false,
     InputDecoration? decoration,
     Key? key,
-  }) =>
-      _BooleanField(
-        jsonKey: jsonKey,
-        labelText: labelText,
-        autovalidateMode: autovalidateMode,
-        controller: controller,
-        decoration: decoration,
-        enabled: enabled,
-        initialValue: initialValue,
-        onChanged: onChanged,
-        onSaved: onSaved,
-        restorationId: restorationId,
-        validator: validator,
-        builder: builder,
-        key: key,
-      );
+  }) => _BooleanField(
+    jsonKey: jsonKey,
+    labelText: labelText,
+    autovalidateMode: autovalidateMode,
+    controller: controller,
+    decoration: decoration,
+    enabled: enabled,
+    initialValue: initialValue,
+    onChanged: onChanged,
+    onSaved: onSaved,
+    restorationId: restorationId,
+    validator: validator,
+    builder: builder,
+    key: key,
+  );
 
   @override
   SimpleFieldState<T> createState() => SimpleFieldState<T>();
@@ -1327,7 +1321,8 @@ class SimpleFieldState<T> extends FormFieldState<T> {
     final floatingLabelBehavior =
         widget.decoration?.floatingLabelBehavior ?? FloatingLabelBehavior.auto;
 
-    final label = widget.labelText ??
+    final label =
+        widget.labelText ??
         widget.decoration?.labelText ??
         widget.jsonKey?.camelCaseToTitle;
 
@@ -1362,8 +1357,9 @@ class SimpleFieldState<T> extends FormFieldState<T> {
     if (widget.enabled) {
       return CallbackShortcuts(
         bindings: <ShortcutActivator, VoidCallback>{
-          const SingleActivator(LogicalKeyboardKey.tab):
-              FocusScope.of(context).nextFocus,
+          const SingleActivator(LogicalKeyboardKey.tab): FocusScope.of(
+            context,
+          ).nextFocus,
           // const SingleActivator(LogicalKeyboardKey.arrowRight):
           //     FocusScope.of(context).nextFocus,
           // const SingleActivator(LogicalKeyboardKey.arrowDown):
@@ -1419,44 +1415,46 @@ class _BooleanField extends SimpleField<bool> {
     super.validator,
     SimpleFieldStateBuilder<bool>? builder,
   }) : super(
-          builder: (context, field) {
-            final boolFieldState = field as _BooleanFieldState;
-            final decor = DefaultInputDecoration.of(context);
-            final focusNode = field.effectiveFocusNode;
-            return AnimatedBuilder(
-              animation: focusNode,
-              builder: (context, child) {
-                return InputDecorator(
-                  decoration: decor.copyWith(
-                    hintText: decor.hintText ?? decor.labelText,
-                    floatingLabelBehavior: FloatingLabelBehavior.never,
-                    hintStyle: decor.labelStyle ??
-                        Theme.of(context).textTheme.bodyLarge,
-                    suffixIconConstraints: BoxConstraints.tight(
-                      Size(40.0 + decor.contentPadding.right, 20),
-                    ),
-                    suffixIcon: child,
-                  ),
-                  isHovering: boolFieldState._isHovering,
-                  isFocused: focusNode.hasFocus,
-                  isEmpty: true,
-                );
-              },
-              child: Padding(
-                padding: EdgeInsets.only(right: decor.contentPadding.right),
-                child: FittedBox(
-                  fit: BoxFit.fitWidth,
-                  child: builder?.call(context, field) ??
-                      Switch(
-                        focusNode: focusNode,
-                        value: field.value ?? false,
-                        onChanged: field.didChange,
-                      ),
-                ),
-              ),
-            );
-          },
-        );
+         builder: (context, field) {
+           final boolFieldState = field as _BooleanFieldState;
+           final decor = DefaultInputDecoration.of(context);
+           final focusNode = field.effectiveFocusNode;
+           return AnimatedBuilder(
+             animation: focusNode,
+             builder: (context, child) {
+               return InputDecorator(
+                 decoration: decor.copyWith(
+                   hintText: decor.hintText ?? decor.labelText,
+                   floatingLabelBehavior: FloatingLabelBehavior.never,
+                   hintStyle:
+                       decor.labelStyle ??
+                       Theme.of(context).textTheme.bodyLarge,
+                   suffixIconConstraints: BoxConstraints.tight(
+                     Size(40.0 + decor.contentPadding.right, 20),
+                   ),
+                   suffixIcon: child,
+                 ),
+                 isHovering: boolFieldState._isHovering,
+                 isFocused: focusNode.hasFocus,
+                 isEmpty: true,
+               );
+             },
+             child: Padding(
+               padding: EdgeInsets.only(right: decor.contentPadding.right),
+               child: FittedBox(
+                 fit: BoxFit.fitWidth,
+                 child:
+                     builder?.call(context, field) ??
+                     Switch(
+                       focusNode: focusNode,
+                       value: field.value ?? false,
+                       onChanged: field.didChange,
+                     ),
+               ),
+             ),
+           );
+         },
+       );
 
   @override
   SimpleFieldState<bool> createState() => _BooleanFieldState();
@@ -1485,8 +1483,8 @@ class _BooleanFieldState extends SimpleFieldState<bool> {
 class _FormScope extends InheritedWidget {
   const _FormScope({
     required super.child,
-    required SimpleFormState formState,
-  }) : _formState = formState;
+    required this._formState,
+  });
 
   final SimpleFormState _formState;
 
@@ -1502,12 +1500,13 @@ class SimpleFieldController<T> extends TextEditingController {
   ///
   SimpleFieldController({super.text});
 
-  /// Creates a controller for an simple field from an initial [TextEditingValue].
+  /// Creates a controller for an simple field from an initial
+  /// [TextEditingValue].
   ///
   /// This constructor treats a null [value] argument as if it were
   /// [TextEditingValue.empty].
   SimpleFieldController.fromValue(TextEditingValue? value)
-      : super.fromValue(value ?? TextEditingValue.empty);
+    : super.fromValue(value ?? TextEditingValue.empty);
 
   SimpleFieldState<T>? _client;
 
@@ -1564,8 +1563,8 @@ class DefaultInputDecoration extends InheritedWidget {
 
   ///
   static InputDecoration? maybeOf(BuildContext context) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<DefaultInputDecoration>();
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<DefaultInputDecoration>();
     return scope?.decoration;
   }
 
@@ -1576,10 +1575,13 @@ class DefaultInputDecoration extends InheritedWidget {
       () {
         if (decoration == null) {
           throw FlutterError(
-            'DefaultInputDecoration.of() was called with a context that does not contain a DefaultInputDecoration widget.\n'
-            'No DefaultInputDecoration widget ancestor could be found starting from the context that '
-            'was passed to DefaultInputDecoration.of(). This can happen because you are using a widget '
-            'that looks for a DefaultInputDecoration ancestor, but no such ancestor exists.\n'
+            'DefaultInputDecoration.of() was called with a context that does '
+            'not contain a DefaultInputDecoration widget.\n'
+            'No DefaultInputDecoration widget ancestor could be found '
+            'starting from the context that was passed to '
+            'DefaultInputDecoration.of(). This can happen because you are '
+            'using a widget that looks for a DefaultInputDecoration ancestor, '
+            'but no such ancestor exists.\n'
             'The context used was:\n'
             '  $context',
           );
@@ -1658,10 +1660,10 @@ extension on EdgeInsetsGeometry? {
 
   ///
   double get right => switch (this) {
-        EdgeInsets(:final double right) => right,
-        EdgeInsetsDirectional(:final double end) => end,
-        _ => 0.0,
-      };
+    EdgeInsets(:final double right) => right,
+    EdgeInsetsDirectional(:final double end) => end,
+    _ => 0.0,
+  };
 
   // ///
   // double get bottom => switch (this) {
